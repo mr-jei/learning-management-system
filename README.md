@@ -53,9 +53,7 @@ Phase 2
 learning-management-system/
 ├── database.sql
 └── src/
-    ├── config/
     │   └── Database.php
-    ├── models/
     │   ├── User.php
     │   ├── Student.php
     │   ├── Teacher.php
