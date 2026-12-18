@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UniLMS Portal</title>
+<style>
+:root{
+  --bg:#090d16; --slate:#0f172a; --surface:#1a2438; --surface-2:#243049; --border:#2d3a52;
+  --rose:#f43f5e; --rose-dark:#e11d48; --rose-soft:rgba(244,63,94,.14); --rose-text:#fda4af;
+  --text:#f8fafc; --text-2:#cbd5e1; --muted:#94a3b8;
+  --green:#6ee7b7; --amber:#fcd34d; --red:#fca5a5;
+  --rail:76px; --open:256px; --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.muted{color:var(--muted);font-size:.85rem;font-weight:400}
+.logo{width:40px;height:40px;flex:none;border-radius:12px;background:linear-gradient(135deg,var(--rose),#be123c);display:grid;place-items:center;font-weight:800;color:#fff}
+
+/* splash */
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:14px;transition:opacity .4s,visibility .4s}
+#splash.done{opacity:0;visibility:hidden}
+#splash .logo{width:64px;height:64px;font-size:1.7rem;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+
+/* auth */
+#auth{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 15% 20%,rgba(244,63,94,.16),transparent 40%),radial-gradient(circle at 85% 80%,rgba(136,19,55,.22),transparent 45%)}
+.auth-card{width:100%;max-width:420px;background:var(--slate);border:1px solid var(--border);border-radius:20px;padding:32px;animation:rise .4s var(--ease)}
+.auth-card header{display:grid;justify-items:center;text-align:center;margin-bottom:22px;gap:4px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:20px}
+.tabs button{border:0;background:none;padding:8px;border-radius:9px;color:var(--muted);font-weight:600}
+.tabs button.on{background:var(--rose);color:#fff}
+
+/* hover sidebar */
+.side{position:fixed;inset:0 auto 0 0;z-index:30;width:var(--rail);background:var(--slate);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 14px;overflow:hidden;white-space:nowrap;transition:width .28s var(--ease) .12s,box-shadow .28s,transform .28s var(--ease)}
+.side:hover,.side:has(:focus-visible){width:var(--open);box-shadow:20px 0 50px rgba(0,0,0,.55);transition-delay:0s}
+.side .label{opacity:0;transition:opacity .18s}
+.side:hover .label,.side:has(:focus-visible) .label{opacity:1}
+.brand{display:flex;align-items:center;gap:12px;padding:0 4px 18px;border-bottom:1px solid var(--border);font-weight:800;font-size:1.15rem}
+.side nav{flex:1;margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:6px;overflow-y:auto;overflow-x:hidden}
+.nav,.who{display:flex;align-items:center;gap:14px;width:100%}
+.nav{border:1px solid transparent;background:none;border-radius:11px;padding:11px 13px;color:var(--text-2);text-align:left;font-size:.92rem;position:relative;min-width:0;overflow:hidden;flex:none}
+.nav:hover{background:var(--surface)}
+.nav.on{background:var(--rose-soft);color:var(--rose-text);border-color:rgba(244,63,94,.35);font-weight:600}
+.nav .dot{position:absolute;left:30px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--rose)}
+.who{padding:12px 4px;border-top:1px solid var(--border)}
+.who .logo{border-radius:10px}
+.who strong{display:block;font-size:.88rem;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.scrim{position:fixed;inset:0;background:rgba(5,8,15,.7);z-index:25}
+
+/* main */
+main{margin-left:var(--rail);padding:28px clamp(16px,3vw,40px) 48px}
+.wrap{max-width:1180px;margin:0 auto}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:24px}
+.top .title{flex:1;min-width:200px}
+.top h1{font-size:1.6rem;letter-spacing:-.02em}
+.search{width:280px;max-width:100%}
+#menu-btn{display:none}
+#view{animation:rise .3s var(--ease)}
+#view.still{animation:none}
+
+.grid{display:grid;gap:18px;margin-bottom:20px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.cards{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));align-items:start}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;min-width:0}
+.kpi,.course{text-align:left;transition:transform .2s var(--ease),border-color .2s}
+.kpi:hover,.course:hover{transform:translateY(-3px);border-color:var(--rose)}
+.kpi b{display:block;font-size:2rem;line-height:1.2;margin-top:6px}
+.course{display:flex;flex-direction:column;gap:10px}
+.course h3{font-size:1.05rem;line-height:1.35}
+.course .stats{display:flex;column-gap:10px;flex-wrap:wrap}
+.course .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.head h2{font-size:1.05rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--border)}
+td .actions{display:flex;gap:8px;flex-wrap:wrap}
+.row>div{min-width:0;flex:1 1 200px;overflow-wrap:anywhere}
+
+.badge,.tag{display:inline-block;border-radius:7px;padding:2px 9px;font-size:.74rem;font-weight:700}
+.badge{background:var(--rose-soft);color:var(--rose-text);align-self:flex-start}
+.tag{border-radius:99px;border:1px solid currentColor}
+.green{color:var(--green)} .amber{color:var(--amber)} .red{color:var(--red)}
+
+.btn{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-size:.85rem;font-weight:600;transition:filter .2s,transform .2s}
+.btn:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--rose),var(--rose-dark));border-color:transparent;color:#fff}
+.btn.danger{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.4);color:var(--red)}
+.btn.block{width:100%;padding:11px}
+.btn:disabled{opacity:.55;cursor:wait}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{border:1px solid var(--border);background:none;border-radius:99px;padding:5px 14px;font-size:.82rem;color:var(--muted)}
+.chips button.on{background:var(--rose-soft);color:var(--rose-text);border-color:var(--rose)}
+
+label{display:block;font-size:.83rem;font-weight:600;color:var(--text-2);margin-bottom:14px}
+input,select,textarea{display:block;width:100%;margin-top:5px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-weight:400;font-size:.9rem}
+.search{margin-top:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--rose);box-shadow:0 0 0 3px rgba(244,63,94,.22)}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.87rem}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap}
+th[data-sort]{cursor:pointer}
+th[data-sort]:hover{color:var(--rose-text)}
+tbody tr:hover{background:var(--surface-2)}
+a{color:var(--rose-text)}
+.empty{text-align:center;color:var(--muted);padding:28px 10px}
+
+dialog{margin:auto;width:min(480px,calc(100% - 28px));background:var(--slate);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:24px;animation:rise .25s var(--ease)}
+dialog::backdrop{background:rgba(5,8,15,.72);backdrop-filter:blur(3px)}
+dialog{max-height:calc(100vh - 28px);overflow-y:auto;overflow-wrap:anywhere}
+dialog h2{font-size:1.15rem;margin-bottom:14px}
+dialog .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
+dialog p{margin-bottom:10px}
+dialog ul{margin:0 0 10px 20px;color:var(--text-2);font-size:.9rem}
+.form-error{color:var(--red);font-size:.85rem;margin-top:8px}
+
+#toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:grid;gap:8px;max-width:min(380px,calc(100% - 32px))}
+.toast{background:var(--surface);border:1px solid var(--border);border-left:4px solid #10b981;border-radius:12px;padding:12px 16px;font-size:.87rem;animation:rise .3s var(--ease);box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.toast.error{border-left-color:var(--rose)}
+
+/* phones and touch screens have no hover, so a menu button opens the panel */
+@media (max-width:860px),(hover:none){
+  #menu-btn{display:inline-flex}
+  main{margin-left:0}
+  .side,.side:hover,.side:has(:focus-visible){width:var(--open);transform:translateX(-100%);box-shadow:none}
+  .side.open{transform:none;box-shadow:20px 0 50px rgba(0,0,0,.55)}
+  .side .label{opacity:1}
+  .search{width:100%}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="splash"><div class="logo">U</div><strong>UniLMS Portal</strong><span class="muted">Loading academic workspace...</span></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<dialog id="modal"></dialog>
+
+<section id="auth" hidden>
+  <div class="auth-card">
+    <header><div class="logo">U</div><h1>UniLMS Portal</h1><p class="muted">Sign in to access your academic workspace</p></header>
+    <div class="tabs">
+      <button type="button" class="on" data-tab="login">Sign In</button>
+      <button type="button" data-tab="register">Create Account</button>
+    </div>
+    <form id="login-form">
+      <label>University Email<input type="email" name="email" required autocomplete="username"></label>
+      <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+      <button class="btn primary block">Sign In to Portal</button>
+    </form>
+    <form id="register-form" hidden>
+      <label>Full Name<input name="name" required maxlength="100"></label>
+      <label>Email Address<input type="email" name="email" required maxlength="100"></label>
+      <p class="muted" style="margin-bottom:14px">New accounts start as students. An administrator can change your role later.</p>
+      <label>Password<input type="password" name="password" required autocomplete="new-password"></label>
+      <button class="btn primary block">Create Account</button>
+    </form>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="side" id="side">
+    <div class="brand"><div class="logo">U</div><span class="label">UniLMS</span></div>
+    <nav id="nav" aria-label="Main"></nav>
+    <div class="who"><div class="logo" id="avatar"></div><div class="label"><strong id="who-name"></strong><span class="muted" id="who-role"></span></div></div>
+    <button class="nav" data-act="logout"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg><span class="label">Sign Out</span></button>
+  </aside>
+  <main>
+    <div class="wrap">
+      <div class="top">
+        <button class="btn" id="menu-btn" aria-label="Open menu">&#9776;</button>
+        <div class="title"><h1 id="heading"></h1><p class="muted" id="subheading"></p></div>
+        <input class="search" id="search" type="search" placeholder="Search this page..." aria-label="Search this page">
+      </div>
+      <div id="view"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICONS = {
+  home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+  book:'<path d="M4 5a2 2 0 012-2h14v16H6a2 2 0 00-2 2zM4 21V5"/>',
+  task:'<path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M8 14l3 3 5-6"/>',
+  file:'<path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/>',
+  users:'<path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c2.5.6 4 2.6 4 6"/>'
+};
+const MENU = {
+  Student:[['home','Dashboard','home'],['courses','My Courses','book'],['assignments','Assignments','task'],['materials','Materials','file'],['grades','Grades','star']],
+  Teacher:[['home','Dashboard','home'],['courses','My Courses','book'],['grading','Grading','task']],
+  Admin:[['home','Dashboard','home'],['courses','Courses','book'],['users','Users','users']]
+};
+
+let data = null, snapshot = '', page = 'home', filter = 'all', sort = null;
+
+/* ---------- server ---------- */
+async function request(payload) {
+  let res, body;
+  try {
+    res = await fetch('api.php', payload
+      ? { method:'POST', headers:{'X-Requested-With':'UniLMS', ...(payload instanceof FormData ? {} : {'Content-Type':'application/json'})},
+          body: payload instanceof FormData ? payload : JSON.stringify(payload) }
+      : { cache:'no-store' });
+  } catch { throw new Error('Cannot reach the server. Make sure Apache is running.'); }
+  try { body = await res.json(); }
+  catch { throw new Error('The server sent an invalid reply. Check the PHP error log.'); }
+  if (!res.ok || body.status === 'error') {
+    if (res.status === 401 && payload && payload.action !== 'login' && !$('#login-form').offsetParent) { $('#modal').close(); load(); }
+    throw new Error(body.message || 'Action failed.');
+  }
+  return body;
+}
+
+function toast(message, isError) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (isError ? ' error' : '');
+  t.textContent = message;
+  $('#toasts').append(t);
+  setTimeout(() => t.remove(), 4500);
+}
+
+async function load(quiet) {
+  try {
+    const next = await request();
+    const text = JSON.stringify(next);
+    if (quiet && text === snapshot) return;
+    snapshot = text;
+    if (!next.authenticated) { data = null; $('#modal').close(); $('#app').hidden = true; $('#auth').hidden = false; return; }
+    data = next;
+    $('#auth').hidden = true; $('#app').hidden = false;
+    render(quiet);
+  } catch (e) {
+    if (!quiet) { toast(e.message, true); if (!data) $('#auth').hidden = false; }
+  }
+}
+
+/* ---------- building blocks ---------- */
+const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`;
+const download = (type, id, name) => name ? `<a href="download.php?type=${type}&id=${encodeURIComponent(id)}" target="_blank" rel="noopener">&#128206; ${esc(name)}</a>` : '';
+const materialLinks = m => [download('material', m.material_id, m.file_name), m.link_url ? fileLink(m.link_url) : ''].filter(Boolean).join('<br>');
+const assignmentExtras = a => `${a.instructions ? `<p class="muted">${linkify(a.instructions)}</p>` : ''}${download('assignment', a.assignment_id, a.file_name)}`;
+const work = s => [download('submission', s.submission_id, s.file_name), s.file_url ? fileLink(s.file_url) : ''].filter(Boolean).join('<br>');
+const linkify = text => String(text ?? '').split(/(https?:\/\/[^\s<>"']+)/i).map((part,i) => i % 2 ? fileLink(part) : esc(part)).join('');
+const catalog = () => data.catalog.length ? data.catalog.map(c => `<div class="row" data-item><div><span class="badge">${esc(c.course_code)}</span> <strong>${esc(c.title)}</strong>
+  <div class="muted">Instructor: ${esc(c.teacher_name || 'TBA')}</div></div>${Number(c.enrolled) ? '<span class="tag green">Enrolled</span>' : btn('Join', 'join-now', c.course_code, 'primary')}</div>`).join('') : empty('No classes have been posted yet.');
+const empty = text => `<p class="empty">${esc(text)}</p>`;
+const btn = (label, act, id, kind='') => `<button class="btn ${kind}" data-act="${act}" data-id="${esc(id)}">${label}</button>`;
+const panel = (title, body, extra='') => `<section class="card"><div class="head"><h2>${title}</h2>${extra}</div>${body}</section>`;
+const kpi = (label, value, to, f='all') => `<button class="card kpi" data-go="${to}" data-filter="${f}"><span class="muted">${label}</span><b>${esc(value)}</b></button>`;
+const chips = list => `<div class="chips">${list.map(([k,l]) => `<button class="${filter===k?'on':''}" data-chip="${k}">${l}</button>`).join('')}</div>`;
+const fileLink = url => /^https?:\/\//i.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>` : esc(url);
+const table = (heads, rows, none) => rows.length
+  ? `<div class="table-wrap"><table><thead><tr>${heads.map((h,i) => h ? `<th data-sort="${i}">${h} &#8597;</th>` : '<th></th>').join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+  : empty(none);
+
+function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function assignmentState(a) {
+  const sub = data.submissions.find(s => s.assignment_id === a.assignment_id);
+  if (sub) return sub.score !== null ? ['done','Graded','green'] : ['done','Submitted','green'];
+  return String(a.due_date).slice(0,10) < today() ? ['todo','Overdue','red'] : ['todo','To do','amber'];
+}
+const assignmentRow = a => {
+  const [, label, color] = assignmentState(a);
+  return `<div class="row" data-item><div><span class="badge">${esc(a.course_code)}</span> <strong>${esc(a.title)}</strong>
+    <div class="muted">Due ${esc(a.due_date)}</div>${assignmentExtras(a)}</div><span class="tag ${color}">${label}</span>
+    ${btn(label === 'To do' || label === 'Overdue' ? 'Submit' : 'Resubmit', 'submit', a.assignment_id, label === 'To do' ? 'primary' : '')}</div>`;
+};
+const materialRow = m => `<div class="row" data-item><div><span class="badge">${esc(m.course_code)}</span> <strong>${esc(m.title)}</strong>
+  <p class="muted">${linkify(m.content)}</p>${materialLinks(m)}</div><span class="muted">${esc(String(m.uploaded_at ?? '').slice(0,10))}</span></div>`;
+
+function courseCards(actions) {
+  if (!data.courses.length) return panel('Courses', empty('No courses yet.'));
+  return `<div class="grid cards">${data.courses.map(c => `
+    <article class="card course" data-item>
+      <span class="badge">${esc(c.course_code)}</span><h3>${esc(c.title)}</h3>
+      ${'teacher_name' in c ? `<div class="muted">Instructor: ${esc(c.teacher_name || 'Unassigned')}</div>` : ''}
+      ${'student_count' in c ? `<div class="stats muted"><span>${plural(c.student_count,'student')}</span><span>${plural(c.assignment_count,'assignment')}</span><span>${plural(c.material_count,'material')}</span></div>` : ''}
+      <div class="actions">${actions(c)}</div>
+    </article>`).join('')}</div>`;
+}
+
+function submissionsTable(list) {
+  return table(['Course','Student','Assignment','Submitted','Score',''], list.map(s => `<tr data-item>
+    <td><span class="badge">${esc(s.course_code)}</span></td><td>${esc(s.student_name)}</td>
+    <td>${esc(s.assignment_title)}<div class="muted">${work(s)}</div></td>
+    <td class="muted">${esc(s.submission_date)}</td>
+    <td data-value="${s.score ?? -1}">${s.score !== null ? `<span class="tag green">${esc(s.score)} / 100</span><div class="muted">${esc(s.feedback)}</div>` : '<span class="tag amber">Pending</span>'}</td>
+    <td>${btn(s.score !== null ? 'Edit grade' : 'Grade', 'grade', s.submission_id, s.score !== null ? '' : 'primary')}</td></tr>`), 'Nothing here right now.');
+}
+
+/* ---------- pages ---------- */
+const PAGES = {
+  Student: {
+    home() {
+      const todo = data.assignments.filter(a => assignmentState(a)[0] === 'todo');
+      const graded = data.submissions.filter(s => s.score !== null).length;
+      return `<div class="grid kpis">${kpi('Enrolled courses', data.courses.length, 'courses')}${kpi('Assignments to do', todo.length, 'assignments', 'todo')}${kpi('Graded work', `${graded} / ${data.submissions.length}`, 'grades')}</div>
+        ${panel('All classes', catalog(), '<span class="muted">Posted by your administrator</span>')}
+        <div class="grid two">${panel('Due next', todo.slice(0,4).map(assignmentRow).join('') || empty('You are all caught up.'))}
+        ${panel('Latest materials', data.materials.slice(0,4).map(materialRow).join('') || empty('No materials posted yet.'))}</div>`;
+    },
+    courses: () => `<div class="head"><span></span>${btn('+ Join a class','join','','primary')}</div>` + courseCards(c => btn('Open','view',c.course_id)),
+    assignments() {
+      const list = data.assignments.filter(a => filter === 'all' || assignmentState(a)[0] === filter);
+      return panel('Assignments', list.map(assignmentRow).join('') || empty('No assignments in this list.'), chips([['all','All'],['todo','To do'],['done','Submitted']]));
+    },
+    materials: () => panel('Learning materials', data.materials.map(materialRow).join('') || empty('No materials posted yet.')),
+    grades: () => panel('Submission history', table(['Assignment','File','Submitted','Score','Feedback'], data.submissions.map(s => `<tr data-item>
+      <td><strong>${esc(s.assignment_title)}</strong></td><td>${work(s)}</td><td class="muted">${esc(s.submission_date)}</td>
+      <td data-value="${s.score ?? -1}">${s.score !== null ? `<span class="tag green">${esc(s.score)} / 100</span>` : '<span class="tag amber">Under review</span>'}</td>
+      <td class="muted">${esc(s.feedback ?? '—')}</td></tr>`), 'No assignments submitted yet.'))
+  },
+  Teacher: {
+    home() {
+      const waiting = data.submissions.filter(s => s.score === null);
+      return `<div class="grid kpis">${kpi('My courses', data.courses.length, 'courses')}${kpi('Total submissions', data.submissions.length, 'grading')}${kpi('Awaiting grading', waiting.length, 'grading', 'pending')}</div>
+        ${panel('Needs your attention', submissionsTable(waiting.slice(0,5)))}`;
+    },
+    courses: () => courseCards(c => btn('View','view',c.course_id) + btn('+ Material','material',c.course_id) + btn('+ Assignment','assignment',c.course_id,'primary')),
+    grading() {
+      const list = data.submissions.filter(s => filter === 'all' || (filter === 'pending') === (s.score === null));
+      return panel('Student submissions', submissionsTable(list), chips([['all','All'],['pending','Pending'],['graded','Graded']]));
+    }
+  },
+  Admin: {
+    home() {
+      const count = r => data.users.filter(u => u.role === r).length;
+      return `<div class="grid kpis">${kpi('Courses', data.courses.length, 'courses')}${kpi('Students', count('Student'), 'users', 'Student')}${kpi('Teachers', count('Teacher'), 'users', 'Teacher')}${kpi('All users', data.users.length, 'users')}</div>
+        ${panel('Course directory', table(['Code','Title','Instructor','Students'], data.courses.map(c => `<tr data-item><td><span class="badge">${esc(c.course_code)}</span></td><td>${esc(c.title)}</td><td>${esc(c.teacher_name || 'Unassigned')}</td><td>${c.student_count}</td></tr>`), 'No courses yet.'), btn('+ New course','course-form','','primary'))}`;
+    },
+    courses: () => `<div class="head"><span></span>${btn('+ New course','course-form','','primary')}</div>` +
+      courseCards(c => btn('Edit','course-form',c.course_id) + btn('Delete','delete-course',c.course_id,'danger')),
+    users() {
+      const list = data.users.filter(u => filter === 'all' || u.role === filter);
+      return panel('Registered users', table(['ID','Name','Email','Role',''], list.map(u => `<tr data-item>
+        <td class="muted">${esc(u.user_id)}</td><td><strong>${esc(u.name)}</strong></td><td>${esc(u.email)}</td><td><span class="badge">${esc(u.role)}</span></td>
+        <td>${u.role !== 'Admin' ? `<div class="actions">${btn(u.role === 'Student' ? 'Make teacher' : 'Make student','set-role',u.user_id)}${btn('Remove','delete-user',u.user_id,'danger')}</div>` : '<span class="muted">Protected</span>'}</td></tr>`), 'No users in this list.'),
+        chips([['all','All'],['Student','Students'],['Teacher','Teachers'],['Admin','Admins']]));
+    }
+  }
+};
+
+function render(quiet) {
+  const { user } = data, menu = MENU[user.role];
+  if (!menu.some(m => m[0] === page)) page = 'home';
+  const pending = user.role === 'Teacher' && data.submissions.some(s => s.score === null);
+  $('#nav').innerHTML = menu.map(([id,label,icon]) => `<button class="nav ${id===page?'on':''}" data-go="${id}" title="${label}" ${id===page?'aria-current="page"':''}>
+    <svg class="i" viewBox="0 0 24 24">${ICONS[icon]}</svg>${pending && id==='grading' ? '<i class="dot"></i>' : ''}<span class="label">${label}</span></button>`).join('');
+  $('#avatar').textContent = user.name.charAt(0).toUpperCase();
+  $('#who-name').textContent = user.name;
+  $('#who-role').textContent = user.role;
+  $('#heading').textContent = page === 'home' ? `Welcome back, ${user.name}` : menu.find(m => m[0] === page)[1];
+  $('#subheading').textContent = {Student:'Student workspace',Teacher:'Instructor workspace',Admin:'System administration'}[user.role];
+  $('#view').classList.toggle('still', !!quiet);
+  $('#view').innerHTML = PAGES[user.role][page]();
+  applySort(); applySearch();
+}
+
+function go(to, f='all') {
+  page = to; filter = f; sort = null; $('#search').value = '';
+  drawer(false); render(); window.scrollTo(0,0);
+}
+function applySearch() {
+  const q = $('#search').value.trim().toLowerCase();
+  document.querySelectorAll('[data-item]').forEach(el => el.hidden = !el.textContent.toLowerCase().includes(q));
+}
+function applySort() {
+  const body = $('#view tbody');
+  if (!sort || !body) return;
+  const key = tr => tr.cells[sort.col].dataset.value ?? tr.cells[sort.col].textContent.trim();
+  [...body.rows].sort((a,b) => sort.dir * key(a).localeCompare(key(b), undefined, {numeric:true})).forEach(r => body.append(r));
+}
+function drawer(open) { $('#side').classList.toggle('open', open); $('#scrim').hidden = !open; }
+
+/* ---------- dialogs ---------- */
+function dialog(title, body, submitLabel, payload, kind='primary') {
+  const m = $('#modal');
+  m.innerHTML = `<form><h2>${esc(title)}</h2>${body}<p class="form-error" role="alert"></p><div class="foot">
+    <button type="button" class="btn" data-close>${submitLabel ? 'Cancel' : 'Close'}</button>
+    ${submitLabel ? `<button class="btn ${kind}">${submitLabel}</button>` : ''}</div></form>`;
+  m.querySelector('[data-close]').onclick = () => m.close();
+  m.querySelector('form').onsubmit = async e => {
+    e.preventDefault();
+    const button = e.submitter || m.querySelector('.foot .btn:last-child');
+    button.disabled = true;
+    try {
+      const form = new FormData(e.target);
+      Object.entries(payload).forEach(([k,v]) => form.set(k, v));
+      const file = form.get('file');
+      if (file && file.size > data.max_upload) throw new Error(`That file is too large. The limit is ${Math.floor(data.max_upload / 1048576)} MB.`);
+      if (file && file.size) button.textContent = 'Uploading...';
+      const reply = await request(form);
+      m.close(); toast(reply.message); await load();
+    } catch (err) { m.querySelector('.form-error').textContent = err.message; button.disabled = false; button.textContent = submitLabel; }
+  };
+  m.showModal();
+}
+const input = (label, name, value='', extra='') => `<label>${label}<input name="${name}" value="${esc(value)}" required ${extra}></label>`;
+const area = (label, name, value='') => `<label>${label}<textarea name="${name}" rows="4" required>${esc(value)}</textarea></label>`;
+
+const FILE_TYPES = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.jpg,.jpeg,.png';
+const fileInput = label => `<label>${label}<input type="file" name="file" accept="${FILE_TYPES}"><span class="muted">PDF, Word, PowerPoint, Excel, text, zip or image. Up to ${Math.floor(data.max_upload / 1048576)} MB.</span></label>`;
+
+const ACTIONS = {
+  async logout() { try { await request({action:'logout'}); } catch (e) { toast(e.message, true); } page = 'home'; load(); },
+  async 'join-now'(code) {
+    try { const reply = await request({action:'join_class', course_code:code}); toast(reply.message); await load(); }
+    catch (err) { toast(err.message, true); }
+  },
+  join: () => dialog('Join a class', input('Course access code','course_code','','maxlength="20" placeholder="e.g. CS301"'), 'Join class', {action:'join_class'}),
+  submit(id) {
+    const a = data.assignments.find(x => x.assignment_id === id);
+    dialog(`Submit: ${a.title}`, assignmentExtras(a) + fileInput('Upload your file') +
+      `<label>Or paste a link<input name="file_url" maxlength="255" placeholder="https://..."></label>`,
+      'Submit assignment', {action:'submit_assignment', assignment_id:id});
+  },
+  view(id) {
+    const c = data.courses.find(x => x.course_id === id);
+    const list = (items, line) => items.length ? items.map(x => `<div class="row"><div>${line(x)}</div></div>`).join('') : '<p class="muted">None yet.</p>';
+    dialog(`${c.course_code} — ${c.title}`, `${'teacher_name' in c ? `<p class="muted">Instructor: ${esc(c.teacher_name || 'TBA')}</p>` : ''}
+      <p><strong>Assignments</strong></p>${list(data.assignments.filter(a => a.course_id === id), a => `${esc(a.title)} <span class="muted">due ${esc(a.due_date)}</span>${assignmentExtras(a)}`)}
+      <p><strong>Materials</strong></p>${list(data.materials.filter(m => m.course_id === id), m => `${esc(m.title)}<p class="muted">${linkify(m.content)}</p>${materialLinks(m)}`)}`);
+  },
+  material: id => dialog('Publish learning material',
+    input('Module / lecture title','title','','maxlength="150"') +
+    `<label>Notes (optional)<textarea name="content" rows="3"></textarea></label>` +
+    fileInput('File (optional)') +
+    `<label>Link (optional)<input type="url" name="link_url" maxlength="500" placeholder="https://..."></label>`,
+    'Upload', {action:'upload_material', course_id:id}),
+  assignment: id => dialog('Create assignment',
+    input('Assignment title','title','','maxlength="150"') + input('Due date','due_date','',`type="date" min="${today()}"`) +
+    `<label>Instructions (optional)<textarea name="instructions" rows="3"></textarea></label>` +
+    fileInput('Assignment file for students (optional)'),
+    'Publish', {action:'create_assignment', course_id:id}),
+  grade(id) {
+    const s = data.submissions.find(x => x.submission_id === id);
+    dialog(`Grade ${s.student_name}`, `<p class="muted">${esc(s.assignment_title)}</p><p>${work(s)}</p>` +
+      input('Score (0–100)','score', s.score ?? '', 'type="number" min="0" max="100" step="0.5"') + area('Feedback','feedback', s.feedback ?? ''),
+      'Release grade', {action:'grade_submission', submission_id:id});
+  },
+  'course-form'(id) {
+    const c = data.courses.find(x => x.course_id === id);
+    const teachers = data.users.filter(u => u.role === 'Teacher');
+    dialog(c ? 'Edit course' : 'Create course',
+      input('Course title','title', c?.title, 'maxlength="150"') + input('Course code','course_code', c?.course_code, 'maxlength="20"') +
+      `<label>Assigned instructor<select name="teacher_id" required><option value="">Choose an instructor</option>${teachers.map(t => `<option value="${esc(t.user_id)}" ${c?.teacher_id === t.user_id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>`,
+      c ? 'Save changes' : 'Create course', c ? {action:'update_course', course_id:id} : {action:'create_course'});
+  },
+  'delete-course'(id) {
+    const c = data.courses.find(x => x.course_id === id);
+    dialog('Delete this course?', `<p><strong>${esc(c.course_code)} — ${esc(c.title)}</strong></p>
+      <p class="muted">This permanently removes the course and:</p>
+      <ul><li>${c.student_count} enrollment(s)</li><li>${c.assignment_count} assignment(s), with their submissions and grades</li><li>${c.material_count} learning material(s)</li></ul>`,
+      'Delete course', {action:'delete_course', course_id:id}, 'danger');
+  },
+  'set-role'(id) {
+    const u = data.users.find(x => x.user_id === id), to = u.role === 'Student' ? 'Teacher' : 'Student';
+    dialog(`Make ${u.name} a ${to.toLowerCase()}?`, `<p class="muted">${to === 'Teacher'
+      ? 'They will be able to publish materials, create assignments and grade submissions for courses assigned to them.'
+      : 'They will lose teacher access. This only works once they no longer teach any course.'}</p>`,
+      `Make ${to.toLowerCase()}`, {action:'set_role', user_id:id, role:to});
+  },
+  'delete-user'(id) {
+    const u = data.users.find(x => x.user_id === id);
+    dialog('Remove this user?', `<p><strong>${esc(u.name)}</strong> (${esc(u.email)})</p><p class="muted">Their enrollments, submissions and grades are removed too. This cannot be undone.</p>`,
+      'Remove user', {action:'delete_user', user_id:id}, 'danger');
+  }
+};
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act],[data-go],[data-chip],[data-sort],[data-tab]');
+  if (e.target.id === 'scrim') return drawer(false);
+  if (!t) return;
+  const d = t.dataset;
+  if (d.tab) {
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b === t));
+    $('#login-form').hidden = d.tab !== 'login';
+    $('#register-form').hidden = d.tab !== 'register';
+  } else if (d.go) go(d.go, d.filter);
+  else if (d.chip) { filter = d.chip; render(true); }
+  else if (d.sort) { sort = { col:+d.sort, dir: sort?.col === +d.sort ? -sort.dir : 1 }; applySort(); }
+  else ACTIONS[d.act](d.id);
+});
+$('#menu-btn').onclick = () => drawer(true);
+$('#search').oninput = applySearch;
+// A mouse click should not keep the panel stuck open after the pointer leaves.
+$('#side').addEventListener('mouseleave', () => { if ($('#side').contains(document.activeElement)) document.activeElement.blur(); });
+
+for (const action of ['login','register']) {
+  $(`#${action}-form`).onsubmit = async e => {
+    e.preventDefault();
+    const form = e.target, button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      const reply = await request({ action, ...Object.fromEntries(new FormData(form)) });
+      form.reset(); page = 'home'; filter = 'all'; toast(reply.message); await load();
+    } catch (err) { toast(err.message, true); }
+    button.disabled = false;
+  };
+}
+
+// Pick up other people's changes without a page reload.
+setInterval(() => { if (data && !document.hidden && !$('#modal').open) load(true); }, 20000);
+
+Promise.all([load(), new Promise(r => setTimeout(r, 900))]).then(() => $('#splash').classList.add('done'));
+</script>
+</body>
+</html>
